@@ -9,11 +9,13 @@ document.addEventListener('DOMContentLoaded', () => {
     const modalTitulo = document.getElementById('modalTituloAdmin');
     const form = document.getElementById('formAtividadeAdmin');
     const idEdicao = document.getElementById('idEdicaoAdmin');
+    const inputNome = document.getElementById('nomeAtividadeAdmin');
     const inputEscola = document.getElementById('escolaAdmin');
     const inputAno = document.getElementById('anoEscolarAdmin');
     const selectUnidade = document.getElementById('unidadeAdmin');
     const inputMateria = document.getElementById('materiaAdmin');
     const inputData = document.getElementById('dataAtividadeAdmin');
+    const textQuestoes = document.getElementById('questoesAdmin');
     const textResposta = document.getElementById('respostaTextoAdmin');
     const inputFontes = document.getElementById('fontesAdmin');
     const inputImagem = document.getElementById('imagemUrlAdmin');
@@ -84,11 +86,13 @@ document.addEventListener('DOMContentLoaded', () => {
         atividadeEmEdicaoAdmin = id;
         modalTitulo.textContent = '✏️ Editar Atividade';
         idEdicao.value = id;
+        inputNome.value = atv.nome || '';
         inputEscola.value = atv.escola;
         inputAno.value = atv.anoEscolar;
         selectUnidade.value = atv.unidade;
         inputMateria.value = atv.materia;
         inputData.value = atv.data;
+        textQuestoes.value = atv.questoes;
         textResposta.value = atv.respostaTexto;
         inputFontes.value = atv.fontes;
         inputImagem.value = atv.imagemUrl;
@@ -141,17 +145,20 @@ document.addEventListener('DOMContentLoaded', () => {
         e.preventDefault();
 
         const dados = {
+            nome: inputNome.value,
             escola: inputEscola.value,
             anoEscolar: inputAno.value,
             unidade: selectUnidade.value,
             materia: inputMateria.value,
             data: inputData.value,
+            questoes: textQuestoes.value,
             respostaTexto: textResposta.value,
             fontes: inputFontes.value,
             imagemUrl: inputImagem.value
         };
 
-        if (!dados.escola || !dados.anoEscolar || !dados.unidade || !dados.materia || !dados.data || !dados.respostaTexto) {
+        if (!dados.nome || !dados.escola || !dados.anoEscolar || !dados.unidade || 
+            !dados.materia || !dados.data || !dados.questoes || !dados.respostaTexto) {
             alert('Por favor, preencha todos os campos obrigatórios (*).');
             return;
         }
@@ -180,10 +187,6 @@ document.addEventListener('DOMContentLoaded', () => {
         }
         inputImportar.value = '';
     });
-
-    // ====================== FILTROS NO ADMIN ======================
-    // Reutiliza os filtros do script.js, mas sincroniza com os inputs do admin
-    // (Os filtros são globais, então funcionam em ambas as páginas)
 
     // ====================== INICIALIZAÇÃO ======================
     renderizarAdmin();

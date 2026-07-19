@@ -2,22 +2,26 @@
 class Atividade {
     constructor({
         id = null,
+        nome = '',
         escola = '',
         anoEscolar = '',
         unidade = '',
         materia = '',
         data = '',
+        questoes = '',
         respostaTexto = '',
         fontes = '',
         imagemUrl = '',
         criadoEm = null
     }) {
         this.id = id || Date.now().toString(36) + Math.random().toString(36).substring(2, 6);
+        this.nome = nome.trim();
         this.escola = escola.trim();
         this.anoEscolar = anoEscolar.trim();
         this.unidade = unidade;
         this.materia = materia.trim();
         this.data = data;
+        this.questoes = questoes.trim();
         this.respostaTexto = respostaTexto.trim();
         this.fontes = fontes.trim();
         this.imagemUrl = imagemUrl.trim();
@@ -33,6 +37,15 @@ class Atividade {
     get listaFontes() {
         if (!this.fontes) return [];
         return this.fontes.split(',').map(f => f.trim()).filter(f => f.length > 0);
+    }
+
+    get listaQuestoes() {
+        if (!this.questoes) return [];
+        return this.questoes.split('\n').map(q => q.trim()).filter(q => q.length > 0);
+    }
+
+    get temResposta() {
+        return this.respostaTexto && this.respostaTexto.length > 0;
     }
 }
 
@@ -54,7 +67,6 @@ function carregarAtividades() {
 function salvarAtividades(atividades) {
     try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(atividades));
-        // Atualiza contadores em qualquer página
         atualizarContadores();
     } catch (e) {
         console.error('Erro ao salvar atividades:', e);
@@ -96,7 +108,7 @@ function renderizarCardsSomenteLeitura(atividadesFiltradas) {
     return ordenadas.map(atv => criarCardSomenteLeitura(atv)).join('');
 }
 
-// Card SEM botões de editar/excluir
+// Card SEM botões de editar/excluir (apenas visualização)
 function criarCardSomenteLeitura(atv) {
     const fontesHtml = atv.listaFontes.length > 0
         ? `<div class="card-fontes">🔗 ${atv.listaFontes.map(f => `<a href="${f}" target="_blank">${f}</a>`).join(' | ')}</div>`
@@ -106,10 +118,15 @@ function criarCardSomenteLeitura(atv) {
         ? `<div class="card-imagem"><img src="${atv.imagemUrl}" alt="Imagem da atividade" loading="lazy" onerror="this.style.display='none'" /></div>`
         : '';
 
+    // Mostra apenas a primeira questão como preview
+    const questoesPreview = atv.listaQuestoes.length > 0 
+        ? `<div class="questoes-preview">📋 ${atv.listaQuestoes.length} questão(ões)</div>`
+        : '';
+
     return `
-        <div class="card-atividade" data-id="${atv.id}">
+        <div class="card-atividade card-clicavel" data-id="${atv.id}" onclick="abrirDetalhes('${atv.id}')">
             <div class="card-header">
-                <h3>${escapeHtml(atv.materia)}</h3>
+                <h3>${escapeHtml(atv.nome || atv.materia)}</h3>
                 <span class="tag tag-data">📆 ${atv.dataFormatada}</span>
             </div>
             <div class="card-tags">
@@ -118,9 +135,10 @@ function criarCardSomenteLeitura(atv) {
                 <span class="tag tag-unidade">📅 ${escapeHtml(atv.unidade)}</span>
                 <span class="tag tag-materia">📘 ${escapeHtml(atv.materia)}</span>
             </div>
-            <div class="card-resposta">${escapeHtml(atv.respostaTexto)}</div>
+            ${questoesPreview}
             ${fontesHtml}
             ${imagemHtml}
+            <div style="margin-top: 10px; font-size:0.85rem; color:#3498db;">👆 Clique para ver detalhes</div>
         </div>
     `;
 }
@@ -155,10 +173,14 @@ function criarCardComAcao(atv) {
         ? `<div class="card-imagem"><img src="${atv.imagemUrl}" alt="Imagem da atividade" loading="lazy" onerror="this.style.display='none'" /></div>`
         : '';
 
+    const questoesPreview = atv.listaQuestoes.length > 0 
+        ? `<div class="questoes-preview"><strong>Questões:</strong> ${atv.listaQuestoes.length} perguntas</div>`
+        : '';
+
     return `
         <div class="card-atividade" data-id="${atv.id}">
             <div class="card-header">
-                <h3>${escapeHtml(atv.materia)}</h3>
+                <h3>${escapeHtml(atv.nome || atv.materia)}</h3>
                 <span class="tag tag-data">📆 ${atv.dataFormatada}</span>
             </div>
             <div class="card-tags">
@@ -167,7 +189,7 @@ function criarCardComAcao(atv) {
                 <span class="tag tag-unidade">📅 ${escapeHtml(atv.unidade)}</span>
                 <span class="tag tag-materia">📘 ${escapeHtml(atv.materia)}</span>
             </div>
-            <div class="card-resposta">${escapeHtml(atv.respostaTexto)}</div>
+            ${questoesPreview}
             ${fontesHtml}
             ${imagemHtml}
             <div class="card-acoes">
@@ -187,14 +209,12 @@ function escapeHtml(texto) {
 
 function atualizarContadores() {
     const total = atividades.length;
-    // Index
     const contadorEl = document.getElementById('contadorAtividades');
     if (contadorEl) contadorEl.textContent = `${total} ${total === 1 ? 'atividade' : 'atividades'}`;
     
     const statusEl = document.getElementById('statusConexao');
     if (statusEl) statusEl.textContent = `💾 ${total} atividades salvas localmente`;
     
-    // Admin
     const totalAdmin = document.getElementById('totalAdmin');
     if (totalAdmin) totalAdmin.textContent = total;
 }
@@ -209,6 +229,101 @@ function aplicarFiltros(atividadesParaFiltrar) {
         const matchData = filtros.data === '' || atv.data === filtros.data;
         return matchEscola && matchAno && matchUnidade && matchMateria && matchData;
     });
+}
+
+// ====================== VISUALIZAÇÃO DE DETALHES ======================
+function abrirDetalhes(id) {
+    const atv = atividades.find(a => a.id === id);
+    if (!atv) return;
+
+    const modal = document.getElementById('modalDetalhes');
+    const conteudo = document.getElementById('conteudoDetalhes');
+
+    const questoesHtml = atv.listaQuestoes.length > 0
+        ? `<div class="detalhes-questoes">
+            <h4>📋 Questões</h4>
+            <ol>
+                ${atv.listaQuestoes.map(q => `<li>${escapeHtml(q)}</li>`).join('')}
+            </ol>
+           </div>`
+        : '<p style="color:#95a5a6;">Nenhuma questão cadastrada.</p>';
+
+    // Censurar resposta
+    const respostaCensurada = atv.temResposta 
+        ? '🔒 Clique para revelar a resposta' 
+        : 'Sem resposta cadastrada.';
+
+    conteudo.innerHTML = `
+        <div class="detalhes-header">
+            <h2>${escapeHtml(atv.nome || atv.materia)}</h2>
+            <div class="detalhes-tags">
+                <span class="tag tag-escola">🏫 ${escapeHtml(atv.escola)}</span>
+                <span class="tag tag-ano">📖 ${escapeHtml(atv.anoEscolar)}</span>
+                <span class="tag tag-unidade">📅 ${escapeHtml(atv.unidade)}</span>
+                <span class="tag tag-materia">📘 ${escapeHtml(atv.materia)}</span>
+                <span class="tag tag-data">📆 ${atv.dataFormatada}</span>
+            </div>
+        </div>
+
+        ${questoesHtml}
+
+        <div class="detalhes-resposta">
+            <h4>🔒 Resposta</h4>
+            <div class="resposta-censurada" id="respostaCensurada" onclick="revelarResposta('${atv.id}')">
+                ${respostaCensurada}
+            </div>
+            <div class="resposta-revelada" id="respostaRevelada" style="display:none;">
+                ${escapeHtml(atv.respostaTexto)}
+            </div>
+        </div>
+
+        ${atv.listaFontes.length > 0 ? `
+            <div class="detalhes-fontes">
+                <h4>🔗 Fontes</h4>
+                ${atv.listaFontes.map(f => `<a href="${f}" target="_blank">${f}</a>`).join('<br>')}
+            </div>
+        ` : ''}
+
+        ${atv.imagemUrl ? `
+            <div class="detalhes-imagem">
+                <img src="${atv.imagemUrl}" alt="Imagem da atividade" loading="lazy" onerror="this.style.display='none'" />
+            </div>
+        ` : ''}
+    `;
+
+    // Resetar estado da resposta
+    const censurada = document.getElementById('respostaCensurada');
+    const revelada = document.getElementById('respostaRevelada');
+    if (censurada && revelada) {
+        censurada.style.display = atv.temResposta ? 'block' : 'none';
+        revelada.style.display = 'none';
+        if (!atv.temResposta) {
+            censurada.textContent = 'Sem resposta cadastrada.';
+            censurada.style.cursor = 'default';
+            censurada.onclick = null;
+        }
+    }
+
+    modal.classList.add('active');
+    document.body.style.overflow = 'hidden';
+}
+
+function revelarResposta(id) {
+    const atv = atividades.find(a => a.id === id);
+    if (!atv || !atv.temResposta) return;
+
+    const censurada = document.getElementById('respostaCensurada');
+    const revelada = document.getElementById('respostaRevelada');
+    if (censurada && revelada) {
+        censurada.style.display = 'none';
+        revelada.style.display = 'block';
+    }
+}
+
+function fecharDetalhes() {
+    const modal = document.getElementById('modalDetalhes');
+    modal.classList.remove('active');
+    document.body.style.overflow = '';
 }
 
 // ====================== EXPORTAR / IMPORTAR JSON ======================
@@ -256,7 +371,6 @@ function importarJSON(file) {
             if (confirmar) {
                 atividades = novasAtividades;
                 salvarAtividades(atividades);
-                // Recarregar a página para atualizar tudo
                 location.reload();
             }
         } catch (error) {
@@ -268,10 +382,29 @@ function importarJSON(file) {
 
 // ====================== INICIALIZAÇÃO (INDEX) ======================
 document.addEventListener('DOMContentLoaded', () => {
-    // Verificar se estamos no index (tem o elemento listaAtividades)
+    // Configurar modal de detalhes
+    const modalDetalhes = document.getElementById('modalDetalhes');
+    const btnFecharDetalhes = document.getElementById('btnFecharDetalhes');
+    
+    if (btnFecharDetalhes) {
+        btnFecharDetalhes.addEventListener('click', fecharDetalhes);
+    }
+    
+    if (modalDetalhes) {
+        modalDetalhes.addEventListener('click', (e) => {
+            if (e.target === modalDetalhes) fecharDetalhes();
+        });
+    }
+    
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && modalDetalhes && modalDetalhes.classList.contains('active')) {
+            fecharDetalhes();
+        }
+    });
+
+    // Configurar filtros do index
     const listaIndex = document.getElementById('listaAtividades');
     if (listaIndex) {
-        // Configurar filtros do index
         const painelFiltros = document.getElementById('painelFiltros');
         const btnToggle = document.getElementById('btnToggleFiltros');
         const filtroEscola = document.getElementById('filtroEscola');

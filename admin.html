@@ -162,6 +162,19 @@
             background: #c0392b;
         }
 
+        /* Estilos para lista de questões no admin */
+        .questoes-preview {
+            font-size: 0.85rem;
+            color: #7f8c8d;
+            margin-top: 8px;
+            padding: 8px 12px;
+            background: #f8fafc;
+            border-radius: 6px;
+        }
+        .questoes-preview strong {
+            color: #2c3e50;
+        }
+
         @media (max-width: 700px) {
             .admin-grid {
                 grid-template-columns: 1fr 1fr;
@@ -229,6 +242,11 @@
                 <input type="hidden" id="idEdicaoAdmin" value="" />
 
                 <div class="form-group">
+                    <label for="nomeAtividadeAdmin">📝 Nome da Atividade *</label>
+                    <input type="text" id="nomeAtividadeAdmin" placeholder="Ex: Lista de Exercícios - Capítulo 5" required />
+                </div>
+
+                <div class="form-group">
                     <label for="escolaAdmin">🏫 Escola *</label>
                     <input type="text" id="escolaAdmin" placeholder="Ex: Escola Municipal" required />
                 </div>
@@ -259,8 +277,15 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="respostaTextoAdmin">📝 Resposta (Texto explicativo) *</label>
+                    <label for="questoesAdmin">📋 Questões (uma por linha) *</label>
+                    <textarea id="questoesAdmin" rows="5" placeholder="1. Qual é o resultado de 2 + 2?&#10;2. Explique o teorema de Pitágoras.&#10;3. Resolva a equação: 2x + 3 = 7" required></textarea>
+                    <small>Digite cada questão em uma linha separada</small>
+                </div>
+
+                <div class="form-group">
+                    <label for="respostaTextoAdmin">🔒 Resposta (Texto explicativo) *</label>
                     <textarea id="respostaTextoAdmin" rows="4" placeholder="Explique o porquê, como fez..." required></textarea>
+                    <small>Esta resposta ficará censurada e só será revelada ao clicar</small>
                 </div>
 
                 <div class="form-group">
