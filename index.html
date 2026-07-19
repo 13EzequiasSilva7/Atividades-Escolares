@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Atividades Escolares</title>
+    <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+    <div class="container">
+        <!-- Cabeçalho -->
+        <header>
+            <h1>📚 Atividades Escolares</h1>
+            <p>As atividades mais recentes aparecem primeiro</p>
+            <div class="status-conexao" id="statusConexao">💾 Dados salvos localmente</div>
+        </header>
+
+        <!-- Barra de ferramentas (apenas filtros) -->
+        <div class="toolbar">
+            <div class="toolbar-esquerda">
+                <button class="btn-filtros" id="btnToggleFiltros">🔽 Filtros</button>
+                <span class="contador-atividades" id="contadorAtividades">0 atividades</span>
+            </div>
+            <div class="toolbar-direita">
+                <a href="admin.html" class="btn-admin-link">⚙️ Administração</a>
+            </div>
+        </div>
+
+        <!-- Painel de Filtros -->
+        <div class="painel-filtros" id="painelFiltros">
+            <div class="filtros-grid">
+                <div class="form-group filtro-item">
+                    <label for="filtroEscola">🏫 Escola</label>
+                    <input type="text" id="filtroEscola" placeholder="Filtrar por escola..." />
+                </div>
+                <div class="form-group filtro-item">
+                    <label for="filtroAno">📖 Ano Escolar</label>
+                    <input type="text" id="filtroAno" placeholder="Ex: 5º Ano" />
+                </div>
+                <div class="form-group filtro-item">
+                    <label for="filtroUnidade">📅 Unidade</label>
+                    <select id="filtroUnidade">
+                        <option value="">Todas</option>
+                        <option value="1ª Unidade">1ª Unidade</option>
+                        <option value="2ª Unidade">2ª Unidade</option>
+                        <option value="3ª Unidade">3ª Unidade</option>
+                    </select>
+                </div>
+                <div class="form-group filtro-item">
+                    <label for="filtroMateria">📘 Matéria</label>
+                    <input type="text" id="filtroMateria" placeholder="Filtrar por matéria..." />
+                </div>
+                <div class="form-group filtro-item">
+                    <label for="filtroData">📆 Data</label>
+                    <input type="date" id="filtroData" />
+                </div>
+                <div class="filtro-acoes">
+                    <button class="btn-limpar-filtros" id="btnLimparFiltros">🧹 Limpar Filtros</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Lista de atividades -->
+        <section id="listaAtividades" class="lista-atividades">
+            <!-- Renderizado via JS -->
+        </section>
+    </div>
+
+    <script src="script.js"></script>
+</body>
+</html>
