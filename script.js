@@ -49,19 +49,50 @@ class Atividade {
     }
 }
 
-// ====================== REPOSITÓRIO (localStorage) ======================
+// ====================== REPOSITÓRIO ======================
 const STORAGE_KEY = 'atividades_escolares';
+const JSON_URL = 'atividades.json'; // Caminho relativo no GitHub Pages
 
+// Carregar atividades: primeiro do localStorage (se houver), depois do JSON
 function carregarAtividades() {
-    try {
-        const dados = localStorage.getItem(STORAGE_KEY);
-        if (!dados) return [];
-        const parsed = JSON.parse(dados);
-        return parsed.map(item => new Atividade(item));
-    } catch (e) {
-        console.error('Erro ao carregar atividades:', e);
-        return [];
-    }
+    return new Promise((resolve) => {
+        // Verificar se há dados no localStorage
+        const dadosLocal = localStorage.getItem(STORAGE_KEY);
+        if (dadosLocal) {
+            try {
+                const parsed = JSON.parse(dadosLocal);
+                if (parsed && parsed.length > 0) {
+                    console.log('📂 Carregado do localStorage');
+                    resolve(parsed.map(item => new Atividade(item)));
+                    return;
+                }
+            } catch (e) {}
+        }
+
+        // Se não tiver no localStorage, carregar do JSON
+        console.log('📂 Carregando do atividades.json...');
+        fetch(JSON_URL)
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Arquivo JSON não encontrado');
+                }
+                return response.json();
+            })
+            .then(dados => {
+                if (Array.isArray(dados) && dados.length > 0) {
+                    console.log('✅ JSON carregado com sucesso!');
+                    // Salvar no localStorage para cache
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+                    resolve(dados.map(item => new Atividade(item)));
+                } else {
+                    resolve([]);
+                }
+            })
+            .catch(error => {
+                console.log('ℹ️ Nenhum JSON encontrado. Começando vazio.');
+                resolve([]);
+            });
+    });
 }
 
 function salvarAtividades(atividades) {
@@ -75,9 +106,7 @@ function salvarAtividades(atividades) {
 }
 
 // ====================== GERENCIADOR ======================
-let atividades = carregarAtividades();
-let atividadeEmEdicao = null;
-
+let atividades = [];
 let filtros = {
     escola: '',
     ano: '',
@@ -88,7 +117,6 @@ let filtros = {
 
 // ====================== FUNÇÕES DE RENDERIZAÇÃO ======================
 
-// Renderiza cards SEM botões de ação (para o index)
 function renderizarCardsSomenteLeitura(atividadesFiltradas) {
     if (!atividadesFiltradas || atividadesFiltradas.length === 0) {
         return `
@@ -108,7 +136,6 @@ function renderizarCardsSomenteLeitura(atividadesFiltradas) {
     return ordenadas.map(atv => criarCardSomenteLeitura(atv)).join('');
 }
 
-// Card SEM botões de editar/excluir (apenas visualização)
 function criarCardSomenteLeitura(atv) {
     const fontesHtml = atv.listaFontes.length > 0
         ? `<div class="card-fontes">🔗 ${atv.listaFontes.map(f => `<a href="${f}" target="_blank">${f}</a>`).join(' | ')}</div>`
@@ -118,7 +145,6 @@ function criarCardSomenteLeitura(atv) {
         ? `<div class="card-imagem"><img src="${atv.imagemUrl}" alt="Imagem da atividade" loading="lazy" onerror="this.style.display='none'" /></div>`
         : '';
 
-    // Mostra apenas a primeira questão como preview
     const questoesPreview = atv.listaQuestoes.length > 0 
         ? `<div class="questoes-preview">📋 ${atv.listaQuestoes.length} questão(ões)</div>`
         : '';
@@ -143,7 +169,6 @@ function criarCardSomenteLeitura(atv) {
     `;
 }
 
-// Renderiza cards COM botões de ação (para o admin)
 function renderizarCardsComAcao(atividadesFiltradas) {
     if (!atividadesFiltradas || atividadesFiltradas.length === 0) {
         return `
@@ -163,7 +188,6 @@ function renderizarCardsComAcao(atividadesFiltradas) {
     return ordenadas.map(atv => criarCardComAcao(atv)).join('');
 }
 
-// Card COM botões de editar/excluir (para admin)
 function criarCardComAcao(atv) {
     const fontesHtml = atv.listaFontes.length > 0
         ? `<div class="card-fontes">🔗 ${atv.listaFontes.map(f => `<a href="${f}" target="_blank">${f}</a>`).join(' | ')}</div>`
@@ -248,7 +272,6 @@ function abrirDetalhes(id) {
            </div>`
         : '<p style="color:#95a5a6;">Nenhuma questão cadastrada.</p>';
 
-    // Censurar resposta
     const respostaCensurada = atv.temResposta 
         ? '🔒 Clique para revelar a resposta' 
         : 'Sem resposta cadastrada.';
@@ -291,7 +314,6 @@ function abrirDetalhes(id) {
         ` : ''}
     `;
 
-    // Resetar estado da resposta
     const censurada = document.getElementById('respostaCensurada');
     const revelada = document.getElementById('respostaRevelada');
     if (censurada && revelada) {
@@ -380,8 +402,11 @@ function importarJSON(file) {
     reader.readAsText(file);
 }
 
-// ====================== INICIALIZAÇÃO (INDEX) ======================
-document.addEventListener('DOMContentLoaded', () => {
+// ====================== INICIALIZAÇÃO ======================
+document.addEventListener('DOMContentLoaded', async () => {
+    // Carregar atividades
+    atividades = await carregarAtividades();
+    
     // Configurar modal de detalhes
     const modalDetalhes = document.getElementById('modalDetalhes');
     const btnFecharDetalhes = document.getElementById('btnFecharDetalhes');
@@ -455,7 +480,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
         renderizarIndex();
     }
-});
 
-console.log('📚 Sistema de Atividades Escolares carregado!');
-console.log(`📊 ${atividades.length} atividades carregadas.`);
+    console.log('📚 Sistema de Atividades Escolares carregado!');
+    console.log(`📊 ${atividades.length} atividades carregadas.`);
+    console.log('💾 Os dados estão salvos no localStorage do navegador.');
+    console.log('📥 Use "Exportar JSON" para fazer backup dos dados.');
+});
