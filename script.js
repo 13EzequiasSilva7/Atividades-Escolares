@@ -47,66 +47,97 @@ class Atividade {
     get temResposta() {
         return this.respostaTexto && this.respostaTexto.length > 0;
     }
-}
 
-// ====================== REPOSITÓRIO ======================
-const STORAGE_KEY = 'atividades_escolares';
-const JSON_URL = 'atividades.json'; // Caminho relativo no GitHub Pages
-
-// Carregar atividades: primeiro do localStorage (se houver), depois do JSON
-function carregarAtividades() {
-    return new Promise((resolve) => {
-        // Verificar se há dados no localStorage
-        const dadosLocal = localStorage.getItem(STORAGE_KEY);
-        if (dadosLocal) {
-            try {
-                const parsed = JSON.parse(dadosLocal);
-                if (parsed && parsed.length > 0) {
-                    console.log('📂 Carregado do localStorage');
-                    resolve(parsed.map(item => new Atividade(item)));
-                    return;
-                }
-            } catch (e) {}
-        }
-
-        // Se não tiver no localStorage, carregar do JSON
-        console.log('📂 Carregando do atividades.json...');
-        fetch(JSON_URL)
-            .then(response => {
-                if (!response.ok) {
-                    throw new Error('Arquivo JSON não encontrado');
-                }
-                return response.json();
-            })
-            .then(dados => {
-                if (Array.isArray(dados) && dados.length > 0) {
-                    console.log('✅ JSON carregado com sucesso!');
-                    // Salvar no localStorage para cache
-                    localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
-                    resolve(dados.map(item => new Atividade(item)));
-                } else {
-                    resolve([]);
-                }
-            })
-            .catch(error => {
-                console.log('ℹ️ Nenhum JSON encontrado. Começando vazio.');
-                resolve([]);
-            });
-    });
-}
-
-function salvarAtividades(atividades) {
-    try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(atividades));
-        atualizarContadores();
-    } catch (e) {
-        console.error('Erro ao salvar atividades:', e);
-        alert('Erro ao salvar os dados. Verifique o espaço disponível no navegador.');
+    get textoCompleto() {
+        return [
+            this.nome,
+            this.escola,
+            this.anoEscolar,
+            this.unidade,
+            this.materia,
+            this.data,
+            this.questoes,
+            this.respostaTexto,
+            this.fontes
+        ].join(' ').toLowerCase();
     }
 }
 
-// ====================== GERENCIADOR ======================
+// ====================== REPOSITÓRIO ======================
+const STORAGE_KEY = 'atividades_escolares_admin';
+const JSON_URL = 'atividades.json';
+
+async function carregarAtividades() {
+    console.log('🔍 ADMIN: Carregando atividades...');
+    
+    try {
+        console.log(`📂 ADMIN: Tentando carregar: ${JSON_URL}`);
+        const response = await fetch(JSON_URL + '?t=' + Date.now());
+        
+        console.log(`📊 ADMIN: Status: ${response.status}`);
+        
+        if (response.ok) {
+            const dados = await response.json();
+            console.log(`📄 ADMIN: JSON recebido:`, dados);
+            
+            if (Array.isArray(dados) && dados.length > 0) {
+                console.log(`✅ ADMIN: JSON carregado! ${dados.length} atividades`);
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(dados));
+                return dados.map(item => new Atividade(item));
+            } else {
+                console.log('⚠️ ADMIN: JSON vazio ou não é um array');
+            }
+        }
+    } catch (error) {
+        console.error('❌ ADMIN: Erro ao carregar JSON:', error.message);
+    }
+
+    try {
+        const dadosLocal = localStorage.getItem(STORAGE_KEY);
+        if (dadosLocal) {
+            const parsed = JSON.parse(dadosLocal);
+            if (parsed && parsed.length > 0) {
+                console.log(`📂 ADMIN: Carregado do localStorage: ${parsed.length} atividades`);
+                return parsed.map(item => new Atividade(item));
+            }
+        }
+    } catch (e) {
+        console.warn('⚠️ ADMIN: Erro ao ler localStorage:', e);
+    }
+
+    console.log('📂 ADMIN: Criando dados de exemplo...');
+    const exemplos = [
+        {
+            id: 'admin_exemplo1',
+            nome: 'Exemplo Admin - Matemática',
+            escola: 'Escola Municipal Exemplo',
+            anoEscolar: '5º Ano',
+            unidade: '1ª Unidade',
+            materia: 'Matemática',
+            data: new Date().toISOString().split('T')[0],
+            questoes: '1. Exemplo de questão 1?\n2. Exemplo de questão 2?',
+            respostaTexto: '1. Resposta da questão 1\n2. Resposta da questão 2',
+            fontes: '',
+            imagemUrl: '',
+            criadoEm: new Date().toISOString()
+        }
+    ];
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(exemplos));
+    return exemplos.map(item => new Atividade(item));
+}
+
+function salvarCache(atividades) {
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(atividades));
+        console.log(`💾 ADMIN: ${atividades.length} atividades salvas no cache`);
+    } catch (e) {
+        console.error('Erro ao salvar cache:', e);
+    }
+}
+
+// ====================== GERENCIADOR GLOBAL ======================
 let atividades = [];
+let termoBusca = '';
 let filtros = {
     escola: '',
     ano: '',
@@ -123,7 +154,7 @@ function renderizarCardsSomenteLeitura(atividadesFiltradas) {
             <div class="sem-atividades">
                 📭 Nenhuma atividade encontrada.<br>
                 <span style="font-size:0.9rem; color:#95a5a6;">
-                    ${atividades.length === 0 ? 'Acesse a página de Administração para adicionar atividades.' : 'Tente ajustar os filtros.'}
+                    ${atividades.length === 0 ? 'Nenhuma atividade cadastrada ainda.' : 'Tente ajustar os filtros ou a pesquisa.'}
                 </span>
             </div>
         `;
@@ -149,10 +180,14 @@ function criarCardSomenteLeitura(atv) {
         ? `<div class="questoes-preview">📋 ${atv.listaQuestoes.length} questão(ões)</div>`
         : '';
 
+    const nomeDestacado = termoBusca && termoBusca.length > 2
+        ? destacarTexto(atv.nome || atv.materia, termoBusca)
+        : escapeHtml(atv.nome || atv.materia);
+
     return `
         <div class="card-atividade card-clicavel" data-id="${atv.id}" onclick="abrirDetalhes('${atv.id}')">
             <div class="card-header">
-                <h3>${escapeHtml(atv.nome || atv.materia)}</h3>
+                <h3>${nomeDestacado}</h3>
                 <span class="tag tag-data">📆 ${atv.dataFormatada}</span>
             </div>
             <div class="card-tags">
@@ -231,31 +266,46 @@ function escapeHtml(texto) {
     return div.innerHTML;
 }
 
+function destacarTexto(texto, termo) {
+    if (!texto || !termo) return escapeHtml(texto);
+    const regex = new RegExp(`(${termo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
+    return escapeHtml(texto).replace(regex, '<mark class="destaque">$1</mark>');
+}
+
 function atualizarContadores() {
     const total = atividades.length;
     const contadorEl = document.getElementById('contadorAtividades');
     if (contadorEl) contadorEl.textContent = `${total} ${total === 1 ? 'atividade' : 'atividades'}`;
     
     const statusEl = document.getElementById('statusConexao');
-    if (statusEl) statusEl.textContent = `💾 ${total} atividades salvas localmente`;
+    if (statusEl) statusEl.textContent = `📚 ${total} atividades disponíveis`;
     
     const totalAdmin = document.getElementById('totalAdmin');
     if (totalAdmin) totalAdmin.textContent = total;
 }
 
-// ====================== FUNÇÕES DE FILTRO ======================
-function aplicarFiltros(atividadesParaFiltrar) {
-    return atividadesParaFiltrar.filter(atv => {
+// ====================== FILTROS E PESQUISA ======================
+
+function filtrarAtividades() {
+    return atividades.filter(atv => {
+        let matchBusca = true;
+        if (termoBusca && termoBusca.length > 0) {
+            const termo = termoBusca.toLowerCase().trim();
+            matchBusca = atv.textoCompleto.includes(termo);
+        }
+        
         const matchEscola = atv.escola.toLowerCase().includes(filtros.escola.toLowerCase());
         const matchAno = atv.anoEscolar.toLowerCase().includes(filtros.ano.toLowerCase());
         const matchUnidade = filtros.unidade === '' || atv.unidade === filtros.unidade;
         const matchMateria = atv.materia.toLowerCase().includes(filtros.materia.toLowerCase());
         const matchData = filtros.data === '' || atv.data === filtros.data;
-        return matchEscola && matchAno && matchUnidade && matchMateria && matchData;
+        
+        return matchBusca && matchEscola && matchAno && matchUnidade && matchMateria && matchData;
     });
 }
 
 // ====================== VISUALIZAÇÃO DE DETALHES ======================
+
 function abrirDetalhes(id) {
     const atv = atividades.find(a => a.id === id);
     if (!atv) return;
@@ -348,8 +398,9 @@ function fecharDetalhes() {
     document.body.style.overflow = '';
 }
 
-// ====================== EXPORTAR / IMPORTAR JSON ======================
-function exportarJSON() {
+// ====================== EXPORTAR E IMPORTAR (FUNÇÕES GLOBAIS) ======================
+
+window.exportarJSON = function() {
     if (atividades.length === 0) {
         alert('Nenhuma atividade para exportar.');
         return;
@@ -365,9 +416,9 @@ function exportarJSON() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-}
+};
 
-function importarJSON(file) {
+window.importarJSON = function(file) {
     if (!file) return;
 
     const reader = new FileReader();
@@ -392,7 +443,7 @@ function importarJSON(file) {
 
             if (confirmar) {
                 atividades = novasAtividades;
-                salvarAtividades(atividades);
+                salvarCache(atividades);
                 location.reload();
             }
         } catch (error) {
@@ -400,12 +451,16 @@ function importarJSON(file) {
         }
     };
     reader.readAsText(file);
-}
+};
 
 // ====================== INICIALIZAÇÃO ======================
-document.addEventListener('DOMContentLoaded', async () => {
-    // Carregar atividades
+
+// Inicializar e EXPOR para o admin-script.js
+(async function init() {
+    console.log('🚀 ADMIN: Inicializando...');
+    
     atividades = await carregarAtividades();
+    console.log(`📊 ADMIN: ${atividades.length} atividades carregadas`);
     
     // Configurar modal de detalhes
     const modalDetalhes = document.getElementById('modalDetalhes');
@@ -427,9 +482,11 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
     });
 
-    // Configurar filtros do index
+    // Configurar index (se existir)
     const listaIndex = document.getElementById('listaAtividades');
     if (listaIndex) {
+        const searchInput = document.getElementById('searchInput');
+        const btnSearch = document.getElementById('btnSearch');
         const painelFiltros = document.getElementById('painelFiltros');
         const btnToggle = document.getElementById('btnToggleFiltros');
         const filtroEscola = document.getElementById('filtroEscola');
@@ -440,18 +497,39 @@ document.addEventListener('DOMContentLoaded', async () => {
         const btnLimpar = document.getElementById('btnLimparFiltros');
 
         function renderizarIndex() {
-            const filtradas = aplicarFiltros(atividades);
+            const filtradas = filtrarAtividades();
             listaIndex.innerHTML = renderizarCardsSomenteLeitura(filtradas);
             atualizarContadores();
         }
 
         function atualizarFiltrosIndex() {
-            filtros.escola = filtroEscola.value;
-            filtros.ano = filtroAno.value;
-            filtros.unidade = filtroUnidade.value;
-            filtros.materia = filtroMateria.value;
-            filtros.data = filtroData.value;
+            filtros.escola = filtroEscola ? filtroEscola.value : '';
+            filtros.ano = filtroAno ? filtroAno.value : '';
+            filtros.unidade = filtroUnidade ? filtroUnidade.value : '';
+            filtros.materia = filtroMateria ? filtroMateria.value : '';
+            filtros.data = filtroData ? filtroData.value : '';
             renderizarIndex();
+        }
+
+        if (searchInput) {
+            searchInput.addEventListener('keyup', (e) => {
+                if (e.key === 'Enter') {
+                    termoBusca = searchInput.value.trim();
+                    renderizarIndex();
+                }
+                clearTimeout(searchInput._timer);
+                searchInput._timer = setTimeout(() => {
+                    termoBusca = searchInput.value.trim();
+                    renderizarIndex();
+                }, 300);
+            });
+        }
+
+        if (btnSearch) {
+            btnSearch.addEventListener('click', () => {
+                termoBusca = searchInput.value.trim();
+                renderizarIndex();
+            });
         }
 
         if (btnToggle) {
@@ -469,11 +547,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 
         if (btnLimpar) {
             btnLimpar.addEventListener('click', () => {
-                filtroEscola.value = '';
-                filtroAno.value = '';
-                filtroUnidade.value = '';
-                filtroMateria.value = '';
-                filtroData.value = '';
+                if (filtroEscola) filtroEscola.value = '';
+                if (filtroAno) filtroAno.value = '';
+                if (filtroUnidade) filtroUnidade.value = '';
+                if (filtroMateria) filtroMateria.value = '';
+                if (filtroData) filtroData.value = '';
                 atualizarFiltrosIndex();
             });
         }
@@ -481,8 +559,16 @@ document.addEventListener('DOMContentLoaded', async () => {
         renderizarIndex();
     }
 
-    console.log('📚 Sistema de Atividades Escolares carregado!');
-    console.log(`📊 ${atividades.length} atividades carregadas.`);
-    console.log('💾 Os dados estão salvos no localStorage do navegador.');
-    console.log('📥 Use "Exportar JSON" para fazer backup dos dados.');
-});
+    // 🔥 FORÇAR RENDERIZAÇÃO DO ADMIN (LISTA)
+    const listaAdmin = document.getElementById('listaAdmin');
+    if (listaAdmin) {
+        console.log('🔄 ADMIN: Renderizando lista do admin...');
+        const filtradas = filtrarAtividades();
+        listaAdmin.innerHTML = renderizarCardsComAcao(filtradas);
+        atualizarContadores();
+        console.log(`✅ ADMIN: ${filtradas.length} atividades renderizadas no admin`);
+    }
+
+    console.log('📚 ADMIN: Sistema carregado!');
+    console.log(`📊 ADMIN: ${atividades.length} atividades sendo gerenciadas.`);
+})();

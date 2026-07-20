@@ -8,25 +8,25 @@
 </head>
 <body>
     <div class="container">
-        <!-- Cabeçalho -->
         <header>
             <h1>📚 Atividades Escolares</h1>
             <p>As atividades mais recentes aparecem primeiro</p>
-            <div class="status-conexao" id="statusConexao">💾 Dados salvos localmente</div>
+            <div class="status-conexao" id="statusConexao">💾 Carregando atividades...</div>
         </header>
 
-        <!-- Barra de ferramentas (apenas filtros) -->
         <div class="toolbar">
             <div class="toolbar-esquerda">
+                <div class="search-container">
+                    <input type="text" id="searchInput" class="search-input" placeholder="🔍 Pesquisar atividades..." />
+                    <button class="btn-search" id="btnSearch">Buscar</button>
+                </div>
+            </div>
+            <div class="toolbar-direita">
                 <button class="btn-filtros" id="btnToggleFiltros">🔽 Filtros</button>
                 <span class="contador-atividades" id="contadorAtividades">0 atividades</span>
             </div>
-            <div class="toolbar-direita">
-                <a href="admin.html" class="btn-admin-link">⚙️ Administração</a>
-            </div>
         </div>
 
-        <!-- Painel de Filtros -->
         <div class="painel-filtros" id="painelFiltros">
             <div class="filtros-grid">
                 <div class="form-group filtro-item">
@@ -60,13 +60,12 @@
             </div>
         </div>
 
-        <!-- Lista de atividades -->
         <section id="listaAtividades" class="lista-atividades">
             <!-- Renderizado via JS -->
         </section>
     </div>
 
-    <!-- ===== MODAL PARA VISUALIZAR DETALHES DA ATIVIDADE ===== -->
+    <!-- Modal de detalhes -->
     <div class="modal" id="modalDetalhes">
         <div class="modal-content modal-detalhes">
             <span class="modal-fechar" id="btnFecharDetalhes">&times;</span>
