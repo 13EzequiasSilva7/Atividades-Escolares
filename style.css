@@ -50,7 +50,7 @@ header p {
     font-weight: 500;
 }
 
-/* ====================== TOOLBAR / BARRA DE FERRAMENTAS ====================== */
+/* ====================== TOOLBAR ====================== */
 .toolbar {
     display: flex;
     flex-wrap: wrap;
@@ -379,7 +379,7 @@ mark.destaque {
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.04);
 }
 
-/* ====================== MODAL DE DETALHES ====================== */
+/* ====================== MODAL ====================== */
 .modal {
     display: none;
     position: fixed;
@@ -432,10 +432,83 @@ mark.destaque {
     color: #95a5a6;
     transition: 0.2s;
     line-height: 1;
+    background: none;
+    border: none;
 }
 
 .modal-fechar:hover {
     color: #2c3e50;
+}
+
+.modal-content h2 {
+    margin-bottom: 20px;
+    color: #2c3e50;
+    font-size: 1.5rem;
+}
+
+/* ====================== ESTILOS DO FORMULÁRIO DO MODAL ====================== */
+.modal-content .form-group {
+    margin-bottom: 18px;
+}
+
+.modal-content .form-group label {
+    display: block;
+    font-weight: 600;
+    color: #2c3e50;
+    margin-bottom: 5px;
+    font-size: 0.95rem;
+}
+
+.modal-content .form-group input,
+.modal-content .form-group select,
+.modal-content .form-group textarea {
+    width: 100%;
+    padding: 12px 14px;
+    border: 1px solid #dce1e6;
+    border-radius: 10px;
+    font-size: 1rem;
+    transition: 0.2s;
+    background: #fafcfd;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+}
+
+.modal-content .form-group input:focus,
+.modal-content .form-group select:focus,
+.modal-content .form-group textarea:focus {
+    outline: none;
+    border-color: #3498db;
+    box-shadow: 0 0 0 3px rgba(52, 152, 219, 0.15);
+}
+
+.modal-content .form-group textarea {
+    resize: vertical;
+    min-height: 80px;
+}
+
+.modal-content .form-group small {
+    display: block;
+    color: #7f8c8d;
+    font-size: 0.8rem;
+    margin-top: 4px;
+}
+
+.modal-content .btn-salvar {
+    background: #2ecc71;
+    color: white;
+    border: none;
+    padding: 14px;
+    width: 100%;
+    font-size: 1.1rem;
+    font-weight: 700;
+    border-radius: 50px;
+    cursor: pointer;
+    transition: 0.3s;
+    margin-top: 8px;
+}
+
+.modal-content .btn-salvar:hover {
+    background: #27ae60;
+    transform: scale(1.01);
 }
 
 /* ====================== DETALHES DA ATIVIDADE ====================== */
@@ -466,16 +539,78 @@ mark.destaque {
     margin-bottom: 10px;
 }
 
-.detalhes-questoes ol {
-    padding-left: 24px;
+/* ====================== ESTILOS PARA IMAGENS NO CONTEÚDO ====================== */
+.conteudo-imagem {
+    margin: 12px 0;
+    text-align: center;
+    background: #f8fafc;
+    border-radius: 10px;
+    padding: 12px;
+    border: 1px solid #e8ecf0;
+}
+
+.conteudo-imagem img {
+    max-width: 100%;
+    max-height: 350px;
+    border-radius: 8px;
+    object-fit: contain;
+    box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+}
+
+.conteudo-imagem .legenda-imagem {
+    margin-top: 8px;
+    font-size: 0.85rem;
+    color: #5d6d7e;
+    font-style: italic;
+    text-align: center;
+    padding: 4px 12px;
+    background: rgba(0,0,0,0.03);
+    border-radius: 6px;
+}
+
+/* Estilos para questões com imagens e quebras de linha */
+.questoes-lista {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    margin-top: 8px;
+}
+
+.questao-item {
+    display: flex;
+    gap: 10px;
+    padding: 12px 16px;
+    background: #f8fafc;
+    border-radius: 10px;
+    border-left: 3px solid #3498db;
+}
+
+.questao-numero {
+    font-weight: 700;
     color: #2c3e50;
-    line-height: 1.8;
+    min-width: 28px;
+    font-size: 1rem;
 }
 
-.detalhes-questoes li {
-    margin-bottom: 4px;
+.questao-conteudo {
+    flex: 1;
+    line-height: 1.6;
 }
 
+.questao-conteudo p {
+    margin-bottom: 6px;
+}
+
+.questao-conteudo p:last-child {
+    margin-bottom: 0;
+}
+
+.questao-conteudo br {
+    display: block;
+    margin: 4px 0;
+}
+
+/* Estilos para resposta com imagens */
 .detalhes-resposta {
     margin: 20px 0;
     padding: 16px;
@@ -512,9 +647,25 @@ mark.destaque {
     color: #1a7a42;
     padding: 16px;
     border-radius: 8px;
-    white-space: pre-wrap;
     line-height: 1.6;
     animation: fadeInRevelar 0.5s ease;
+}
+
+.resposta-revelada p {
+    margin-bottom: 8px;
+}
+
+.resposta-revelada p:last-child {
+    margin-bottom: 0;
+}
+
+.resposta-revelada .conteudo-imagem {
+    background: #c8e6d9;
+    border-color: #a8d5c4;
+}
+
+.resposta-revelada .conteudo-imagem .legenda-imagem {
+    color: #1a6e3a;
 }
 
 @keyframes fadeInRevelar {
@@ -595,6 +746,14 @@ mark.destaque {
     .filtros-grid {
         grid-template-columns: 1fr 1fr;
     }
+    .questao-item {
+        flex-direction: column;
+        gap: 4px;
+    }
+    .questao-numero {
+        min-width: unset;
+        font-size: 0.9rem;
+    }
 }
 
 @media (max-width: 480px) {
@@ -606,6 +765,9 @@ mark.destaque {
     }
     .modal-content {
         padding: 24px;
+    }
+    .modal-content h2 {
+        font-size: 1.2rem;
     }
     .filtros-grid {
         grid-template-columns: 1fr;
@@ -622,5 +784,8 @@ mark.destaque {
         width: 100%;
         text-align: center;
         justify-content: center;
+    }
+    .conteudo-imagem img {
+        max-height: 200px;
     }
 }

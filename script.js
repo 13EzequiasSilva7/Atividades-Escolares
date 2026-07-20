@@ -135,6 +135,172 @@ function salvarCache(atividades) {
     }
 }
 
+// ====================== PROCESSAR IMAGENS NO TEXTO ======================
+
+function processarImagensNoTexto(texto) {
+    if (!texto) return '';
+    
+    const linhas = texto.split('\n');
+    let resultado = '';
+    let dentroImagem = false;
+    let imagemAtual = '';
+    let textoAtual = '';
+    let bufferTexto = '';
+    
+    for (let i = 0; i < linhas.length; i++) {
+        const linha = linhas[i].trim();
+        
+        // Verificar se a linha é uma imagem
+        const isImagem = /^imagens\/.+\.(jpg|jpeg|png|gif|webp|svg|bmp|ico)$/i.test(linha) || 
+                         /^https?:\/\/.+\.(jpg|jpeg|png|gif|webp|svg|bmp|ico)/i.test(linha);
+        
+        if (isImagem) {
+            // Se tinha texto acumulado, adicionar como parágrafo
+            if (bufferTexto.trim()) {
+                resultado += `<p>${escapeHtml(bufferTexto.trim()).replace(/\n/g, '<br>')}</p>`;
+                bufferTexto = '';
+            }
+            
+            // Se já estava processando uma imagem, fechar o grupo anterior
+            if (dentroImagem) {
+                resultado += fecharGrupoImagem(imagemAtual, textoAtual);
+                imagemAtual = '';
+                textoAtual = '';
+            }
+            imagemAtual = linha;
+            dentroImagem = true;
+        } else if (linha.startsWith('(') && linha.endsWith(')') && dentroImagem) {
+            // Texto entre parênteses é legenda da imagem
+            textoAtual = linha.substring(1, linha.length - 1);
+        } else if (linha === '' && dentroImagem) {
+            // Linha vazia dentro do grupo - ignorar
+            continue;
+        } else if (linha === '') {
+            // Linha vazia - adicionar quebra
+            if (bufferTexto.trim()) {
+                resultado += `<p>${escapeHtml(bufferTexto.trim()).replace(/\n/g, '<br>')}</p>`;
+                bufferTexto = '';
+            }
+            resultado += `<br>`;
+        } else {
+            // Texto normal - acumular no buffer
+            if (dentroImagem) {
+                // Se tinha uma imagem e agora tem texto, fechar o grupo
+                resultado += fecharGrupoImagem(imagemAtual, textoAtual);
+                imagemAtual = '';
+                textoAtual = '';
+                dentroImagem = false;
+                bufferTexto = linha;
+            } else {
+                bufferTexto += (bufferTexto ? '\n' : '') + linha;
+            }
+        }
+    }
+    
+    // Fechar o último grupo se houver
+    if (dentroImagem) {
+        resultado += fecharGrupoImagem(imagemAtual, textoAtual);
+    }
+    
+    // Adicionar qualquer texto restante no buffer
+    if (bufferTexto.trim()) {
+        resultado += `<p>${escapeHtml(bufferTexto.trim()).replace(/\n/g, '<br>')}</p>`;
+    }
+    
+    return resultado;
+}
+
+function fecharGrupoImagem(caminhoImagem, legenda) {
+    let html = `<div class="conteudo-imagem">`;
+    html += `<img src="${escapeHtml(caminhoImagem)}" alt="Imagem" loading="lazy" onerror="this.style.display='none'" />`;
+    if (legenda) {
+        html += `<p class="legenda-imagem">${escapeHtml(legenda)}</p>`;
+    }
+    html += `</div>`;
+    return html;
+}
+
+function escapeHtml(texto) {
+    if (!texto) return '';
+    const div = document.createElement('div');
+    div.textContent = texto;
+    return div.innerHTML;
+}
+
+// ====================== PROCESSAR QUESTÕES COM QUEBRAS DE LINHA ======================
+
+function processarQuestoes(questoesArray) {
+    if (!questoesArray || questoesArray.length === 0) {
+        return '<p style="color:#95a5a6;">Nenhuma questão cadastrada.</p>';
+    }
+
+    let html = `<div class="questoes-lista">`;
+    let numeroAtual = 0;
+    let dentroQuestao = false;
+    let conteudoQuestao = [];
+
+    // Juntar todas as linhas em um único texto
+    const textoCompleto = questoesArray.join('\n');
+    const linhas = textoCompleto.split('\n');
+
+    for (let i = 0; i < linhas.length; i++) {
+        const linha = linhas[i].trim();
+        
+        // Verificar se é uma nova questão (começa com número + ponto)
+        const matchNumero = linha.match(/^(\d+)\.\s*/);
+        
+        if (matchNumero) {
+            // Salvar a questão anterior
+            if (dentroQuestao && conteudoQuestao.length > 0) {
+                html += montarQuestao(numeroAtual, conteudoQuestao);
+            }
+            
+            // Iniciar nova questão
+            numeroAtual = parseInt(matchNumero[1]);
+            const textoInicial = linha.replace(/^\d+\.\s*/, '');
+            conteudoQuestao = [textoInicial];
+            dentroQuestao = true;
+        } else if (linha === '' && dentroQuestao) {
+            // Linha vazia dentro da questão - manter como espaço
+            conteudoQuestao.push('');
+        } else if (linha !== '' && dentroQuestao) {
+            // Conteúdo da questão
+            conteudoQuestao.push(linha);
+        } else if (linha !== '') {
+            // Texto solto - criar como questão sem número
+            if (dentroQuestao && conteudoQuestao.length > 0) {
+                html += montarQuestao(numeroAtual, conteudoQuestao);
+            }
+            conteudoQuestao = [linha];
+            numeroAtual = (numeroAtual || 0) + 1;
+            dentroQuestao = true;
+        }
+    }
+
+    // Salvar a última questão
+    if (dentroQuestao && conteudoQuestao.length > 0) {
+        html += montarQuestao(numeroAtual, conteudoQuestao);
+    }
+
+    html += `</div>`;
+    return html;
+}
+
+function montarQuestao(numero, conteudo) {
+    // Juntar o conteúdo com quebras de linha
+    const textoCompleto = conteudo.join('\n');
+    
+    // Processar imagens no texto
+    const conteudoProcessado = processarImagensNoTexto(textoCompleto);
+    
+    return `
+        <div class="questao-item">
+            <span class="questao-numero">${numero}.</span>
+            <div class="questao-conteudo">${conteudoProcessado}</div>
+        </div>
+    `;
+}
+
 // ====================== GERENCIADOR GLOBAL ======================
 let atividades = [];
 let termoBusca = '';
@@ -259,13 +425,6 @@ function criarCardComAcao(atv) {
     `;
 }
 
-function escapeHtml(texto) {
-    if (!texto) return '';
-    const div = document.createElement('div');
-    div.textContent = texto;
-    return div.innerHTML;
-}
-
 function destacarTexto(texto, termo) {
     if (!texto || !termo) return escapeHtml(texto);
     const regex = new RegExp(`(${termo.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi');
@@ -313,18 +472,22 @@ function abrirDetalhes(id) {
     const modal = document.getElementById('modalDetalhes');
     const conteudo = document.getElementById('conteudoDetalhes');
 
+    // Processar questões com quebras de linha e imagens
     const questoesHtml = atv.listaQuestoes.length > 0
         ? `<div class="detalhes-questoes">
             <h4>📋 Questões</h4>
-            <ol>
-                ${atv.listaQuestoes.map(q => `<li>${escapeHtml(q)}</li>`).join('')}
-            </ol>
+            ${processarQuestoes(atv.listaQuestoes)}
            </div>`
         : '<p style="color:#95a5a6;">Nenhuma questão cadastrada.</p>';
 
     const respostaCensurada = atv.temResposta 
         ? '🔒 Clique para revelar a resposta' 
         : 'Sem resposta cadastrada.';
+
+    // Processar resposta com imagens e quebras de linha
+    const respostaProcessada = atv.temResposta 
+        ? processarImagensNoTexto(atv.respostaTexto)
+        : '';
 
     conteudo.innerHTML = `
         <div class="detalhes-header">
@@ -346,7 +509,7 @@ function abrirDetalhes(id) {
                 ${respostaCensurada}
             </div>
             <div class="resposta-revelada" id="respostaRevelada" style="display:none;">
-                ${escapeHtml(atv.respostaTexto)}
+                ${respostaProcessada}
             </div>
         </div>
 
